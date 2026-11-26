@@ -34,7 +34,7 @@ const items = computed<DropdownMenuItem[][]>(() => {
   ]
 
   if (user.value?.role === 'admin') {
-    groups.push([{ label: '使用者管理', icon: 'i-lucide-users', to: '/admin/users' }])
+    groups.push([{ label: '後台管理', icon: 'i-lucide-layout-dashboard', to: '/admin/articles' }])
   }
 
   groups.push([{ label: '登出', icon: 'i-lucide-log-out', color: 'error', onSelect: handleLogout }])

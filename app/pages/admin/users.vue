@@ -3,8 +3,11 @@ import type { ApiResp } from '~~/types/api/common'
 import type { AdminUser, AdminUsers } from '~~/types/api/admin'
 
 definePageMeta({
+  layout: 'dashboard',
   middleware: ['admin'],
 })
+
+useHead({ title: '使用者管理' })
 
 const { $api } = useNuxtApp()
 
@@ -21,20 +24,25 @@ const table = useTemplateRef('table')
 </script>
 
 <template>
-  <div class="mx-auto my-4 w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8">
-    <div class="mb-4 text-2xl font-semibold">使用者管理</div>
+  <UDashboardPanel id="admin-users">
+    <template #header>
+      <UDashboardNavbar title="使用者管理" />
 
-    <div v-if="status === 'pending'" class="mt-4 text-gray-500">載入中…</div>
-    <div v-else-if="error" class="mt-4 text-red-500">{{ error.message }}</div>
-    <div v-else>
-      <UInput
-        :model-value="table?.tableApi?.getColumn('email')?.getFilterValue() as string"
-        placeholder="Filter emails..."
-        class="mb-4"
-        @update:model-value="table?.tableApi?.getColumn('email')?.setFilterValue($event)"
-      />
+      <UDashboardToolbar>
+        <template #left>
+          <UInput
+            :model-value="table?.tableApi?.getColumn('email')?.getFilterValue() as string"
+            icon="i-lucide-search"
+            placeholder="搜尋 Email…"
+            @update:model-value="table?.tableApi?.getColumn('email')?.setFilterValue($event)"
+          />
+        </template>
+      </UDashboardToolbar>
+    </template>
 
-      <UTable ref="table" sticky :data="users" class="max-h-150 flex-1 rounded-lg border" />
-    </div>
-  </div>
+    <template #body>
+      <UAlert v-if="error" color="error" variant="soft" icon="i-lucide-circle-alert" :title="error.message" />
+      <UTable v-else ref="table" sticky :data="users ?? []" :loading="status === 'pending'" class="flex-1" />
+    </template>
+  </UDashboardPanel>
 </template>

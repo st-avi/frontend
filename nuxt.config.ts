@@ -31,6 +31,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       apiBase: process.env.NUXT_PUBLIC_API_BASE,
+      s3Base: process.env.NUXT_PUBLIC_S3_BASE,
     },
   },
 })
