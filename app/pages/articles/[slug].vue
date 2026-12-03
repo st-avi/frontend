@@ -68,5 +68,6 @@ const publishedAt = computed(() => {
         />
       </div>
     </div>
+    <BackToTop />
   </div>
 </template>

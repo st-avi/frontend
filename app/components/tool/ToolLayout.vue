@@ -2,11 +2,9 @@
 import { getTool } from '~/utils/tools/registry'
 
 // processing：local = 全程在瀏覽器處理；server = 需上傳到後端處理
-const props = withDefaults(defineProps<{ slug: string; processing?: 'local' | 'server' }>(), {
-  processing: 'local',
-})
+const { slug, processing = 'local' } = defineProps<{ slug: string; processing?: 'local' | 'server' }>()
 
-const tool = computed(() => getTool(props.slug))
+const tool = computed(() => getTool(slug))
 
 useSeoMeta({ title: () => `${tool.value?.title ?? '工具'} | Stavi 工具` })
 </script>
