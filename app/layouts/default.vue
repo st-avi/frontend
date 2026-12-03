@@ -54,13 +54,20 @@ const menuItems = computed<NavigationMenuItem[]>(() => [
       <slot />
     </UMain>
 
-    <UFooter class="border-default border-t">
+    <UFooter
+      class="border-default border-t"
+      :ui="{
+        container: 'py-4',
+        center: 'hidden',
+        left: 'mt-2 lg:mt-0',
+      }"
+    >
       <template #left>
         <p class="text-muted text-sm">Copyright &copy; {{ new Date().getFullYear() }} Stavi. 保留一切權利。</p>
       </template>
       <template #right>
         <div class="flex">
-          <ULink class="text-sm">使用條款</ULink>
+          <ULink to="/terms" class="text-sm">使用條款</ULink>
         </div>
       </template>
     </UFooter>
