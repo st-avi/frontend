@@ -73,9 +73,26 @@ watch(categoryList, () => nextTick(updateCanScrollDown))
         v-else
         :ui="{
           center: 'lg:col-span-7',
-          right: 'lg:col-span-3',
+          right: 'order-last mt-8 lg:col-span-3 lg:mt-0',
         }"
       >
+        <!-- 手機版：系列改為橫向捲動 chips，置於文章列表上方 -->
+        <div v-if="categoryList.length && !categoriesError" class="-mx-4 mb-4 overflow-x-auto px-4 pb-1 lg:hidden">
+          <div class="flex w-max gap-2">
+            <UButton
+              v-for="category in categoryList"
+              :key="category.slug"
+              :to="`/categories/${category.slug}`"
+              icon="i-lucide-folder"
+              color="neutral"
+              variant="subtle"
+              size="sm"
+              class="rounded-full"
+              :label="category.name"
+            />
+          </div>
+        </div>
+
         <div class="space-y-4">
           <ArticleCard
             v-for="article in articleList"
@@ -89,7 +106,7 @@ watch(categoryList, () => nextTick(updateCanScrollDown))
 
         <template #right>
           <div class="flex flex-col gap-8">
-            <UCard variant="subtle" class="h-fit">
+            <UCard variant="subtle" class="hidden h-fit lg:block">
               <template #header>
                 <div class="flex items-center gap-2 text-lg font-semibold">
                   <UIcon name="i-lucide-library" class="size-5" />
