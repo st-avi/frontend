@@ -5,6 +5,7 @@ const route = useRoute()
 const menuItems = computed<NavigationMenuItem[]>(() => [
   { label: '首頁', to: '/' },
   { label: '文章', to: '/articles', active: route.path.startsWith('/articles') },
+  { label: '工具', to: '/tools', active: route.path.startsWith('/tools') },
 ])
 </script>
 
