@@ -40,9 +40,9 @@ const publishedAt = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-1 justify-center py-8">
-    <div class="flex w-full max-w-6xl gap-8">
-      <div class="w-6/7 rounded-lg border border-slate-300 p-4">
+  <div class="flex flex-1 justify-center px-4 py-4 sm:px-6 lg:py-8">
+    <div class="flex w-full max-w-(--breakpoint-2xl) min-w-0 flex-col gap-4 lg:flex-row lg:gap-8">
+      <div class="max-w-full min-w-0 flex-1 rounded-lg border border-slate-300 p-4 sm:p-6">
         <div class="space-y-6">
           <div v-if="article.cover_image" class="aspect-video w-full overflow-hidden rounded-lg">
             <img :src="article.cover_image" alt="Article Cover Image" class="h-full w-full object-cover" />
@@ -58,7 +58,7 @@ const publishedAt = computed(() => {
         <ArticleContent :value="article.content" />
       </div>
 
-      <div class="w-1/7">
+      <div class="order-first min-w-0 lg:order-last lg:w-64 lg:shrink-0 xl:w-80">
         <UContentToc
           highlight
           highlight-color="primary"

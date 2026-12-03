@@ -32,6 +32,28 @@ const components = { math: Math }
 </template>
 
 <style scoped>
+.article-content {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.article-content :deep(img) {
+  display: block;
+  max-width: min(100%, 40rem);
+  max-height: 32rem;
+  width: auto;
+  height: auto;
+  margin-inline: auto;
+  border-radius: 0.5rem;
+}
+
+.article-content :deep(pre),
+.article-content :deep(table) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .article-content :deep(pre.shiki code) {
   counter-reset: line;
 }
