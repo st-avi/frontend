@@ -23,37 +23,49 @@ const getRedirectTarget = () => {
   return typeof redirect === 'string' && isSafeRedirectPath(redirect) ? redirect : '/'
 }
 
-const schema = z.object({
+const step = ref<'credentials' | 'totp'>('credentials')
+const credentials = ref<{ email: string; password: string } | null>(null)
+
+const credentialsSchema = z.object({
   email: z.email('請輸入有效的電子郵件地址'),
   password: z.string().min(1, '請輸入密碼').min(12, '密碼至少需要 12 個字元'),
-  otp: z.array(z.string().regex(/^\d$/, '每一格都必須是數字')).length(6, 'TOTP 必須是 6 位數字'),
+})
+const totpSchema = z.object({
+  otp: z
+    .array(z.string().regex(/^\d$/, '每一格都必須是數字'), { error: '請輸入 6 位數驗證碼' })
+    .length(6, 'TOTP 必須是 6 位數字'),
 })
 
-type Schema = z.output<typeof schema>
+type CredentialsSchema = z.output<typeof credentialsSchema>
+type TotpSchema = z.output<typeof totpSchema>
 
-const fields: AuthFormField[] = [
+const credentialsFields: AuthFormField[] = [
   { name: 'email', type: 'email', label: '電子郵件地址', placeholder: '請輸入您的電子郵件地址' },
   { name: 'password', type: 'password', label: '密碼', placeholder: '請輸入您的密碼' },
-  { name: 'otp', type: 'otp', label: 'TOTP', length: 6 },
+]
+const totpFields: AuthFormField[] = [
+  { name: 'otp', type: 'otp', label: '驗證器 App 顯示的 6 位數', length: 6, autofocus: true },
 ]
 
-const handleGoogleLogin = () => {
-  // TODO: 串接 Google OAuth API
+const handleCredentialsSubmit = (payload: FormSubmitEvent<CredentialsSchema>) => {
+  credentials.value = { ...payload.data }
+  step.value = 'totp'
 }
 
-const providers = [
-  {
-    label: 'Google',
-    icon: 'i-simple-icons-google',
-    onClick: handleGoogleLogin,
-  },
-]
+const backToCredentials = () => {
+  step.value = 'credentials'
+}
 
 const isSubmitting = ref(false)
 
-const handleSubmit = async (payload: FormSubmitEvent<Schema>) => {
-  const { email, password, otp } = payload.data
-  const otpStr = otp.join('')
+const handleTotpSubmit = async (payload: FormSubmitEvent<TotpSchema>) => {
+  if (!credentials.value) {
+    backToCredentials()
+    return
+  }
+
+  const { email, password } = credentials.value
+  const otpStr = payload.data.otp.join('')
   isSubmitting.value = true
   let loginSucceeded = false
 
@@ -81,15 +93,8 @@ const handleSubmit = async (payload: FormSubmitEvent<Schema>) => {
       })
     }
   } catch (error) {
-    const status =
-      typeof error === 'object' &&
-      error !== null &&
-      'status' in error &&
-      typeof (error as { status?: unknown }).status === 'number'
-        ? (error as { status: number }).status
-        : undefined
-
-    if (status === 401) {
+    if (getApiErrorStatus(error) === 401) {
+      backToCredentials()
       toast.add({
         title: '登入失敗',
         description: '電子郵件地址 / 密碼 / TOTP 錯誤',
@@ -107,6 +112,7 @@ const handleSubmit = async (payload: FormSubmitEvent<Schema>) => {
   }
 
   if (loginSucceeded) {
+    credentials.value = null
     await navigateTo(getRedirectTarget(), { replace: true })
   }
 }
@@ -118,16 +124,33 @@ const handleSubmit = async (payload: FormSubmitEvent<Schema>) => {
       <img src="/logo2.webp" class="h-20" alt="Logo" aria-label="Logo" />
     </div>
     <UAuthForm
-      :schema="schema"
+      v-show="step === 'credentials'"
+      :schema="credentialsSchema"
       title="登入"
-      description="輸入您的電子郵件地址和密碼以登入您的帳戶。"
-      :fields="fields"
-      :providers="providers"
+      :fields="credentialsFields"
+      :submit="{ label: '下一步', block: true }"
+      @submit="handleCredentialsSubmit"
+    >
+      <template #footer>
+        還沒有帳號？
+        <ULink to="/signup" class="text-primary font-medium">註冊</ULink>
+      </template>
+    </UAuthForm>
+
+    <UAuthForm
+      v-if="step === 'totp'"
+      :schema="totpSchema"
+      title="兩步驟驗證 TOTP"
+      :fields="totpFields"
       :submit="{ label: isSubmitting ? '登入中...' : '登入', block: true, loading: isSubmitting }"
       :ui="{
         otp: 'w-full flex justify-around',
       }"
-      @submit="handleSubmit"
-    />
+      @submit="handleTotpSubmit"
+    >
+      <template #footer>
+        <ULink as="button" class="text-primary font-medium" @click="backToCredentials">返回上一步</ULink>
+      </template>
+    </UAuthForm>
   </UPageCard>
 </template>
