@@ -27,7 +27,7 @@ const profile = ref<SignupProfileState>({
   username: '',
   password: '',
   password_confirm: '',
-  phone_country: '+886',
+  phone_country: DEFAULT_PHONE_COUNTRY,
   phone_number: '',
 })
 const session = ref<BeginRegisterData | null>(null)

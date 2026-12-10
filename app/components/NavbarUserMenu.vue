@@ -33,9 +33,11 @@ const items = computed<DropdownMenuItem[][]>(() => {
     [{ label: user.value?.username ?? '', type: 'label', ui: { itemLabel: 'truncate' } }],
   ]
 
+  const navItems: DropdownMenuItem[] = [{ label: '帳號設定', icon: 'i-lucide-settings', to: '/settings/profile' }]
   if (user.value?.role === 'admin') {
-    groups.push([{ label: '後台管理', icon: 'i-lucide-layout-dashboard', to: '/admin/articles' }])
+    navItems.push({ label: '後台管理', icon: 'i-lucide-layout-dashboard', to: '/admin/articles' })
   }
+  groups.push(navItems)
 
   groups.push([{ label: '登出', icon: 'i-lucide-log-out', color: 'error', onSelect: handleLogout }])
 

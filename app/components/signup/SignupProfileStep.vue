@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import * as z from 'zod'
-import { useIntervalFn } from '@vueuse/core'
+import { useCountdown } from '@vueuse/core'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import type { ApiResp } from '~~/types/api/common'
 import type { BeginRegisterData } from '~~/types/api/auth'
@@ -29,22 +29,11 @@ const schema = z
   .object({
     email: z.email('請輸入有效的電子郵件地址').max(255, '電子郵件地址過長'),
     verify_email_code: z.string().regex(/^\d{6}$/, '驗證碼為 6 位數字'),
-    username: z.string().trim().min(3, '使用者名稱至少 3 個字元').max(40, '使用者名稱最多 40 個字元'),
-    password: z
-      .string()
-      .min(12, '密碼至少需要 12 個字元')
-      .max(18, '密碼最多 18 個字元')
-      .regex(/^\S+$/, '密碼不可包含空白')
-      .regex(/[a-z]/, '密碼需包含小寫字母')
-      .regex(/[A-Z]/, '密碼需包含大寫字母')
-      .regex(/\d/, '密碼需包含數字')
-      .regex(/[^a-zA-Z0-9]/, '密碼需包含特殊符號'),
+    username: usernameSchema,
+    password: passwordSchema,
     password_confirm: z.string(),
     phone_country: z.string(),
-    phone_number: z
-      .string()
-      .trim()
-      .regex(/^\d{0,20}$/, '電話號碼只能包含數字，最多 20 碼'),
+    phone_number: phoneNumberSchema,
   })
   .refine((data) => data.password === data.password_confirm, {
     path: ['password_confirm'],
@@ -53,42 +42,17 @@ const schema = z
 
 type Schema = z.output<typeof schema>
 
-const phoneCountries = [
-  { label: '台灣 +886', value: '+886' },
-  { label: '香港 +852', value: '+852' },
-  { label: '澳門 +853', value: '+853' },
-  { label: '中國 +86', value: '+86' },
-  { label: '日本 +81', value: '+81' },
-  { label: '韓國 +82', value: '+82' },
-  { label: '新加坡 +65', value: '+65' },
-  { label: '馬來西亞 +60', value: '+60' },
-  { label: '美國 / 加拿大 +1', value: '+1' },
-]
-
 // ---- 密碼顯示切換 ----
 const appConfig = useAppConfig()
 const showPassword = ref(false)
 const showPasswordConfirm = ref(false)
 
 // ---- 寄送驗證碼（60 秒冷卻） ----
-const COOLDOWN_SECONDS = 60
-const cooldown = ref(0)
+// 初始值 0 代表未冷卻；start(60) 開始 60 秒倒數
+const { remaining: cooldown, start: startCountdown } = useCountdown(0)
+const startCooldown = () => startCountdown(60)
 const isSending = ref(false)
 const codeSentTo = ref('')
-
-const { pause, resume } = useIntervalFn(
-  () => {
-    cooldown.value -= 1
-    if (cooldown.value <= 0) pause()
-  },
-  1000,
-  { immediate: false },
-)
-
-const startCooldown = () => {
-  cooldown.value = COOLDOWN_SECONDS
-  resume()
-}
 
 const sendCodeLabel = computed(() => {
   if (isSending.value) return '寄送中...'
@@ -176,8 +140,6 @@ const handleSubmit = async (payload: FormSubmitEvent<Schema>) => {
     isSubmitting.value = false
   }
 }
-
-onBeforeUnmount(pause)
 </script>
 
 <template>
@@ -224,7 +186,7 @@ onBeforeUnmount(pause)
       <UInput v-model="state.username" autocomplete="nickname" placeholder="請輸入使用者名稱" class="w-full" />
     </UFormField>
 
-    <UFormField label="密碼" name="password" required help="12 ~ 18 個字元，需包含大寫字母、小寫字母、數字與特殊符號">
+    <UFormField label="密碼" name="password" required :help="PASSWORD_RULE_HINT">
       <UInput
         v-model="state.password"
         :type="showPassword ? 'text' : 'password'"
@@ -270,9 +232,9 @@ onBeforeUnmount(pause)
       </UInput>
     </UFormField>
 
-    <UFormField label="電話號碼" name="phone_number" hint="選填">
+    <UFormField label="電話號碼" name="phone_number" hint="選填" :help="PHONE_NUMBER_HINT">
       <div class="flex gap-2">
-        <USelect v-model="state.phone_country" :items="phoneCountries" class="w-40 shrink-0" />
+        <USelect v-model="state.phone_country" :items="PHONE_COUNTRIES" class="w-40 shrink-0" />
         <UInput
           v-model="state.phone_number"
           type="tel"
@@ -280,6 +242,7 @@ onBeforeUnmount(pause)
           autocomplete="tel-national"
           placeholder="912345678"
           class="flex-1"
+          @blur="state.phone_number = normalizePhoneNumber(state.phone_number)"
         />
       </div>
     </UFormField>
