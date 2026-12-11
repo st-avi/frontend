@@ -2,6 +2,7 @@
 import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import type { ApiResp } from '~~/types/api/common'
+import type { AuthUser } from '~~/types/api/auth'
 
 definePageMeta({
   layout: 'settings',
@@ -15,6 +16,12 @@ const toast = useToast()
 const handleError = useReauthErrorHandler()
 const appConfig = useAppConfig()
 const form = useTemplateRef('form')
+const authUser = useState<AuthUser | null>('auth-user', () => null)
+
+const recoveryCodesRemaining = computed(() => {
+  const n = authUser.value?.recovery_codes_remaining
+  return typeof n === 'number' ? n : null
+})
 
 const schema = z
   .object({
@@ -144,7 +151,14 @@ const handleSubmit = async (event: FormSubmitEvent<Schema>) => {
       description="兩步驟驗證所使用的驗證器 App；遺失驗證器時，可用一次性的復原碼代替。重新設定驗證器時會一併換發新的復原碼"
       variant="subtle"
     >
-      <SettingsComingSoon />
+      <div class="space-y-4">
+        <p v-if="recoveryCodesRemaining !== null" class="text-highlighted flex items-center gap-2">
+          <UIcon name="i-lucide-key-round" class="text-muted size-4 shrink-0" />
+          剩餘復原碼：<span class="font-semibold">{{ recoveryCodesRemaining }}</span> 組
+        </p>
+        <RecoveryCodesAlert v-if="recoveryCodesRemaining !== null" :remaining="recoveryCodesRemaining" />
+        <SettingsComingSoon />
+      </div>
     </UPageCard>
 
     <UPageCard title="Passkey" description="使用裝置的生物辨識或安全金鑰登入" variant="subtle">

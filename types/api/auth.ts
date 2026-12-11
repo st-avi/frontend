@@ -1,10 +1,14 @@
-export type LoginData = object
+export type LoginData = {
+  used_recovery_code: boolean
+  recovery_codes_remaining: number
+}
 
 export type AuthUser = {
   username: string
   email: string
   role: string
   avatar: string
+  recovery_codes_remaining: number
 }
 
 export type BeginRegisterData = {
