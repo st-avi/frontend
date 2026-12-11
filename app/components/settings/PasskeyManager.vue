@@ -159,7 +159,7 @@ const handleDelete = async () => {
         <UIcon
           :name="passkey.synced ? 'i-lucide-cloud' : 'i-lucide-key-round'"
           class="text-muted size-5 shrink-0"
-          :aria-label="passkey.synced ? '可同步的通行密鑰' : '僅存於此驗證器的通行密鑰'"
+          :aria-label="passkey.synced ? '已同步的通行密鑰' : '僅存於此驗證器的通行密鑰'"
         />
         <div class="min-w-0 flex-1 space-y-0.5">
           <p class="text-highlighted flex items-center gap-2 font-medium">
