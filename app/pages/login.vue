@@ -2,6 +2,7 @@
 import * as z from 'zod'
 import { hasProtocol } from 'ufo'
 import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
+import type { RouteLocationRaw } from 'vue-router'
 import type { ApiResp } from '~~/types/api/common'
 import type { LoginData, PasskeyLoginBeginData } from '~~/types/api/auth'
 
@@ -66,6 +67,15 @@ const recoveryFields: AuthFormField[] = [
     autofocus: true,
   },
 ]
+
+const credentialsForm = useTemplateRef('credentialsForm')
+/** 「忘記密碼？」連結：email 欄已有值時帶入 `?email=` 預填 */
+const forgotPasswordLink = computed<RouteLocationRaw>(() => {
+  const email: unknown = credentialsForm.value?.state.email
+  return typeof email === 'string' && email.trim()
+    ? { path: '/forgot-password', query: { email: email.trim() } }
+    : '/forgot-password'
+})
 
 const handleCredentialsSubmit = (payload: FormSubmitEvent<CredentialsSchema>) => {
   credentials.value = { ...payload.data }
@@ -268,6 +278,7 @@ const goResetAuthenticator = () =>
     </div>
     <UAuthForm
       v-show="step === 'credentials'"
+      ref="credentialsForm"
       :schema="credentialsSchema"
       title="登入"
       :fields="credentialsFields"
@@ -276,6 +287,9 @@ const goResetAuthenticator = () =>
       :submit="{ label: '下一步', block: true }"
       @submit="handleCredentialsSubmit"
     >
+      <template #password-hint>
+        <ULink :to="forgotPasswordLink" class="text-primary font-medium" tabindex="-1">忘記密碼？</ULink>
+      </template>
       <template #footer>
         還沒有帳號？
         <ULink to="/signup" class="text-primary font-medium">註冊</ULink>
