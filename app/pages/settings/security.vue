@@ -18,6 +18,23 @@ const appConfig = useAppConfig()
 const form = useTemplateRef('form')
 const authUser = useState<AuthUser | null>('auth-user', () => null)
 
+const route = useRoute()
+const router = useRouter()
+
+// ---- 重新設定驗證器 ----
+const resetTotpOpen = ref(false)
+
+// 從登入頁「驗證器遺失了？立即重設」帶 `?reset=totp` 進來時直接開啟，並清掉 query 避免重新整理又開啟
+const openResetFromQuery = async () => {
+  if (route.query[RESET_TOTP_QUERY.key] !== RESET_TOTP_QUERY.value) return
+  resetTotpOpen.value = true
+  const { [RESET_TOTP_QUERY.key]: _, ...query } = route.query
+  await router.replace({ query })
+}
+
+onMounted(openResetFromQuery)
+watch(() => route.query[RESET_TOTP_QUERY.key], openResetFromQuery)
+
 const recoveryCodesRemaining = computed(() => {
   const n = authUser.value?.recovery_codes_remaining
   return typeof n === 'number' ? n : null
@@ -157,12 +174,22 @@ const handleSubmit = async (event: FormSubmitEvent<Schema>) => {
           剩餘復原碼：<span class="font-semibold">{{ recoveryCodesRemaining }}</span> 組
         </p>
         <RecoveryCodesAlert v-if="recoveryCodesRemaining !== null" :remaining="recoveryCodesRemaining" />
-        <SettingsComingSoon />
+        <div>
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-refresh-cw"
+            label="重新設定驗證器"
+            @click="resetTotpOpen = true"
+          />
+        </div>
       </div>
     </UPageCard>
 
-    <UPageCard title="Passkey" description="使用裝置的生物辨識或安全金鑰登入" variant="subtle">
-      <SettingsComingSoon />
+    <UPageCard title="通行密鑰" description="使用裝置的生物辨識或安全金鑰登入" variant="subtle">
+      <SettingsPasskeyManager />
     </UPageCard>
+
+    <SettingsResetTotpModal v-model:open="resetTotpOpen" />
   </div>
 </template>

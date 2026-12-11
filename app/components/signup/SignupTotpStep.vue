@@ -19,11 +19,7 @@ const otp = ref<string[]>([])
 const error = ref('')
 const isSubmitting = ref(false)
 
-/** 每 4 個字元分組，方便手動輸入 */
-const formattedSecret = computed(() => props.session.totp_secret.match(/.{1,4}/g)?.join(' ') ?? '')
-
-const handleSubmit = async () => {
-  const totp = otp.value.join('')
+const handleSubmit = async (totp: string) => {
   if (!/^\d{6}$/.test(totp)) {
     error.value = '請輸入 6 位數字'
     return
@@ -59,44 +55,18 @@ const handleSubmit = async () => {
 </script>
 
 <template>
-  <div class="space-y-5">
-    <div class="text-muted space-y-1 text-sm">
+  <TotpSetup
+    v-model:otp="otp"
+    :qr="session.totp_qr"
+    :secret="session.totp_secret"
+    :error="error"
+    :loading="isSubmitting"
+    submit-label="完成註冊"
+    loading-label="驗證中..."
+    @submit="handleSubmit"
+  >
+    <template #description>
       <p>請使用驗證器 App 掃描下方 QR code，之後每次登入都需要輸入 App 顯示的 6 位數。</p>
-    </div>
-
-    <div class="flex justify-center">
-      <img :src="session.totp_qr" alt="TOTP QR code" class="border-default size-48 rounded-md border bg-white p-2" />
-    </div>
-
-    <div class="space-y-2">
-      <p class="text-muted text-sm">無法掃描？請在 App 中手動輸入以下金鑰：</p>
-      <div class="flex items-center gap-2">
-        <code class="bg-elevated flex-1 rounded-md px-3 py-2 font-mono text-sm break-all">
-          {{ formattedSecret }}
-        </code>
-        <ToolCopyButton :text="session.totp_secret" />
-      </div>
-    </div>
-
-    <USeparator />
-
-    <form class="space-y-4" @submit.prevent="handleSubmit">
-      <UFormField label="輸入驗證器 App 顯示的 6 位數" name="totp" :error="error || undefined">
-        <UPinInput
-          v-model="otp"
-          :length="6"
-          otp
-          inputmode="numeric"
-          autofocus
-          :disabled="isSubmitting"
-          class="flex w-full justify-around"
-          @complete="handleSubmit"
-        />
-      </UFormField>
-
-      <UButton type="submit" block :loading="isSubmitting">
-        {{ isSubmitting ? '驗證中...' : '完成註冊' }}
-      </UButton>
-    </form>
-  </div>
+    </template>
+  </TotpSetup>
 </template>

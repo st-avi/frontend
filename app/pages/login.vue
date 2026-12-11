@@ -3,7 +3,7 @@ import * as z from 'zod'
 import { hasProtocol } from 'ufo'
 import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
 import type { ApiResp } from '~~/types/api/common'
-import type { LoginData } from '~~/types/api/auth'
+import type { LoginData, PasskeyLoginBeginData } from '~~/types/api/auth'
 
 definePageMeta({
   layout: 'minimal',
@@ -41,7 +41,7 @@ const totpSchema = z.object({
 })
 
 const recoverySchema = z.object({
-  recovery_code: z.string().trim().min(1, '請輸入復原碼').regex(RECOVERY_CODE_PATTERN, '復原碼格式為 xxxx-xxxx'),
+  recovery_code: recoveryCodeSchema,
 })
 
 type CredentialsSchema = z.output<typeof credentialsSchema>
@@ -164,8 +164,101 @@ const handleTotpSubmit = (payload: FormSubmitEvent<TotpSchema>) => submitLogin({
 const handleRecoverySubmit = (payload: FormSubmitEvent<RecoverySchema>) =>
   submitLogin({ recovery_code: payload.data.recovery_code })
 
+/** 瀏覽器是否支援通行密鑰登入；只能在 client 端判斷，因此掛載後才決定是否顯示按鈕 */
+const passkeySupported = ref(false)
+const isPasskeyLoggingIn = ref(false)
+onMounted(() => {
+  passkeySupported.value = isPasskeyLoginSupported()
+})
+
+const passkeyLoginFailed = (description: string) => {
+  toast.add({ title: '通行密鑰登入失敗', description, color: 'error' })
+}
+
+/** 取得通行密鑰斷言；使用者取消時回傳 null */
+const getPasskeyCredential = async (options: PublicKeyCredentialRequestOptionsJSON) => {
+  try {
+    const credential = await navigator.credentials.get({
+      publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
+    })
+    return credential instanceof PublicKeyCredential ? credential : null
+  } catch (error) {
+    const message = getWebAuthnErrorMessage(error, '使用通行密鑰時發生錯誤，請稍後再試')
+    if (message) passkeyLoginFailed(message)
+    return null
+  }
+}
+
+/** Passkey 登入：begin 取得 challenge → 瀏覽器驗證 → finish 發放 token */
+const handlePasskeyLogin = async () => {
+  if (isPasskeyLoggingIn.value) return
+  isPasskeyLoggingIn.value = true
+  try {
+    let options: PublicKeyCredentialRequestOptionsJSON
+    try {
+      const resp = await $fetch<ApiResp<PasskeyLoginBeginData>>('/passkey/login/begin', {
+        baseURL: config.public.apiBase,
+        method: 'POST',
+        credentials: 'include',
+      })
+      options = resp.data.publicKey
+    } catch {
+      toast.add({ title: '系統忙碌中', description: '目前無法使用通行密鑰登入，請稍後再試', color: 'warning' })
+      return
+    }
+
+    const credential = await getPasskeyCredential(options)
+    if (!credential) return
+
+    try {
+      await $fetch<ApiResp>('/passkey/login/finish', {
+        baseURL: config.public.apiBase,
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(credential.toJSON()),
+      })
+    } catch (error) {
+      const status = getApiErrorStatus(error)
+      if (status === 401 || status === 422) {
+        passkeyLoginFailed('無法驗證此通行密鑰，可能已被刪除，請改用密碼登入')
+      } else {
+        toast.add({ title: '系統忙碌中', description: '目前無法登入，請稍後再試', color: 'warning' })
+      }
+      return
+    }
+
+    const fetched = useState<boolean>('auth-user-fetched', () => false)
+    fetched.value = false
+    await useAuthUser()
+    await navigateTo(getRedirectTarget(), { replace: true })
+  } finally {
+    isPasskeyLoggingIn.value = false
+  }
+}
+
+const passkeyProviders = computed(() =>
+  passkeySupported.value
+    ? [
+        {
+          label: '使用通行密鑰登入',
+          icon: 'i-lucide-fingerprint',
+          color: 'neutral' as const,
+          variant: 'outline' as const,
+          block: true,
+          loading: isPasskeyLoggingIn.value,
+          onClick: handlePasskeyLogin,
+        },
+      ]
+    : undefined,
+)
+
 const continueAfterLogin = () => navigateTo(getRedirectTarget(), { replace: true })
-const goResetAuthenticator = () => navigateTo('/settings/security', { replace: true })
+const goResetAuthenticator = () =>
+  navigateTo(
+    { path: '/settings/security', query: { [RESET_TOTP_QUERY.key]: RESET_TOTP_QUERY.value } },
+    { replace: true },
+  )
 </script>
 
 <template>
@@ -178,6 +271,8 @@ const goResetAuthenticator = () => navigateTo('/settings/security', { replace: t
       :schema="credentialsSchema"
       title="登入"
       :fields="credentialsFields"
+      :providers="passkeyProviders"
+      separator="或使用密碼登入"
       :submit="{ label: '下一步', block: true }"
       @submit="handleCredentialsSubmit"
     >

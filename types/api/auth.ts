@@ -20,3 +20,7 @@ export type BeginRegisterData = {
 export type FinishRegisterData = {
   recovery_codes: string[]
 }
+
+export type PasskeyLoginBeginData = {
+  publicKey: PublicKeyCredentialRequestOptionsJSON
+}

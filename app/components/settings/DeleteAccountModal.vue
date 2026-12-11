@@ -85,7 +85,7 @@ watch(open, (value) => {
         >
           <template #description>
             <ul class="list-disc space-y-1 ps-4">
-              <li>您的帳號與個人資料（使用者名稱、信箱、電話、頭像、Passkey）將被刪除，且無法再登入。</li>
+              <li>您的帳號與個人資料（使用者名稱、信箱、電話、頭像、通行密鑰）將被刪除，且無法再登入。</li>
               <li>所有裝置上的登入狀態都會立即失效。</li>
             </ul>
           </template>

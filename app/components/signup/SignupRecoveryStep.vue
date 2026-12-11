@@ -1,8 +1,10 @@
 <script setup lang="ts">
 const props = defineProps<{
   recoveryCodes: string[]
-  /** finish 後是否成功自動登入（後端登入失敗時仍會回傳復原碼） */
-  loggedIn: boolean
+  /** 註冊 finish 後是否成功自動登入（後端登入失敗時仍會回傳復原碼）；決定預設的按鈕文字 */
+  loggedIn?: boolean
+  /** 完成按鈕文字，未指定時依 `loggedIn` 顯示「進入網站」或「前往登入」（註冊流程） */
+  doneLabel?: string
 }>()
 
 const emit = defineEmits<{
@@ -66,7 +68,7 @@ const downloadCodes = () => {
     <UCheckbox v-model="confirmed" label="我已妥善保存復原碼" />
 
     <UButton block :disabled="!confirmed" @click="emit('done')">
-      {{ loggedIn ? '進入網站' : '前往登入' }}
+      {{ doneLabel ?? (loggedIn ? '進入網站' : '前往登入') }}
     </UButton>
   </div>
 </template>
