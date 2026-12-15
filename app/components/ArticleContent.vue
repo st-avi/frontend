@@ -56,13 +56,28 @@ const components = { math: Math }
 
 .article-content :deep(pre.shiki code) {
   counter-reset: line;
+  --line-number-width: 1ch;
+}
+
+/* 依總行數調整行號欄寬，確保同一區塊內每行對齊 */
+.article-content :deep(pre.shiki code:has(> .line:nth-of-type(10))) {
+  --line-number-width: 2ch;
+}
+
+.article-content :deep(pre.shiki code:has(> .line:nth-of-type(100))) {
+  --line-number-width: 3ch;
+}
+
+.article-content :deep(pre.shiki code:has(> .line:nth-of-type(1000))) {
+  --line-number-width: 4ch;
 }
 
 .article-content :deep(pre.shiki code .line::before) {
   counter-increment: line;
   content: counter(line);
   display: inline-block;
-  width: 1.5rem;
+  box-sizing: content-box;
+  width: var(--line-number-width);
   padding-right: 0.75rem;
   margin-right: 0.75rem;
   border-right: 1px solid var(--ui-text-dimmed);
