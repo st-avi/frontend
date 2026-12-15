@@ -3,8 +3,16 @@ name: cd
 on:
   push:
     branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 部署環境
+        type: choice
+        options: [ prod, dev ]
+        default: prod
 
 env:
+  DEPLOY_ENV: ${{ inputs.environment || 'dev' }}
   NODE_VERSION: 24
 
 jobs:
@@ -13,6 +21,7 @@ jobs:
 
   deploy:
     needs: call-workflow-ci
+    environment: ${{ inputs.environment || 'dev' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -45,12 +54,12 @@ jobs:
           context: .
           file: ./Dockerfile
           load: true
-          tags: frontend:dev
+          tags: frontend:${{ env.DEPLOY_ENV }}
           platforms: linux/amd64
 
       - name: Save Docker Image
         run: |
-          docker save frontend:dev -o ./frontend-dev.tar
+          docker save frontend:${{ env.DEPLOY_ENV }} -o ./frontend-${{ env.DEPLOY_ENV }}.tar
 
       - name: Upload image to Server
         uses: appleboy/scp-action@v1
@@ -60,7 +69,7 @@ jobs:
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.PRIVATE_KEY }}
           passphrase: ${{ secrets.PASSPHRASE }}
-          source: "./frontend-dev.tar"
+          source: "./frontend-${{ env.DEPLOY_ENV }}.tar"
           target: ${{ secrets.TARGET_PATH }}
 
       - name: Deploy to Server
@@ -73,8 +82,6 @@ jobs:
           passphrase: ${{ secrets.PASSPHRASE }}
           script: |
             cd ${{ secrets.TARGET_PATH }}
-            [[ -f compose.yaml ]] && docker compose down
-            docker system prune -f
-            docker rmi frontend:dev || true
-            docker load -i ./frontend-dev.tar
-            docker compose up -d
+            docker load -i ./frontend-${{ env.DEPLOY_ENV }}.tar
+            docker compose up -d --remove-orphans
+            docker image prune -f
